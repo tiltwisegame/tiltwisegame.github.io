@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Everything comes from this site: no fonts, analytics, ads or other hosts (see ../privacy.html). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Tiltwise Daily: 3 free marble puzzles a day</title>
+<meta name="description" content="Today's three Tiltwise puzzles, free in your browser. Tilt the board, roll every marble into its own hole, in as few tilts as you can.">
+<!-- Safari on iPhone shows a Get / Open banner; "Open" takes the app straight to today's Daily Puzzles (App/DeepLink.swift). -->
+<meta name="apple-itunes-app" content="app-id=6817270749, app-argument=tiltwise://daily">
+<meta name="theme-color" content="#BFE6C2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiltwise">
+<meta property="og:title" content="Tiltwise Daily: can you match par?">
+<meta property="og:description" content="Three new marble-maze puzzles every day. Free in your browser, no sign-up.">
+<meta property="og:url" content="https://tiltwisegame.github.io/daily/">
+<meta property="og:image" content="https://tiltwisegame.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="daily.css">
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<div id="app">
+  <header id="top">
+    <div class="row">
+      <a class="brand" href="../index.html" aria-label="Tiltwise home page"><img src="../icon.png" alt=""></a>
+      <div class="titles">
+        <h1 class="title" id="title">Tiltwise Daily</h1>
+        <div class="sub" id="sub">Today's puzzles</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="chip" id="streak" type="button" aria-label="Streak">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 2.5c.6 3-1.2 4.7-2.6 6.3C8 10.4 6.5 12 6.5 14.8A5.5 5.5 0 0 0 12 20.5a5.5 5.5 0 0 0 5.5-5.7c0-2.3-1.1-3.9-2-5-.2 1.4-.9 2.4-1.9 2.9.3-3.6-.6-7.4-1.6-10.2z"/></svg>
+        <span id="streakn">0</span>
+      </button>
+      <button class="chip icon" id="mute" type="button" aria-label="Sound is on. Turn sound off" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path class="wave" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="off" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>
+      </button>
+      <button class="chip icon" id="resultsbtn" type="button" aria-label="Today's results" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5 13h3v6H5zM10.5 8h3v11h-3zM16 4h3v15h-3z"/></svg>
+      </button>
+    </div>
+    <div id="tabs" role="tablist" aria-label="Today's puzzles"></div>
+    <div id="hud">
+      <div class="left"><span id="moves">0</span> <span id="unit">tilts</span></div>
+      <div class="right"><div id="par">Par 0</div><div class="stars" id="stars" aria-hidden="true"></div></div>
+    </div>
+  </header>
+
+  <div id="coach" aria-hidden="true">Swipe to tilt</div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <footer id="bar">
+    <button class="round" id="undo" type="button" aria-label="Undo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg>
+    </button>
+    <a id="get" href="../get.html?ct=web_daily"><img src="../icon.png" alt="">Get the app</a>
+    <button class="round" id="restart" type="button" aria-label="Restart this puzzle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4.5v4.2h4.2"/></svg>
+    </button>
+  </footer>
+  <div id="keys" aria-hidden="true">Arrow keys or WASD to tilt · Z undo · R restart · 1 2 3 puzzles</div>
+</div>
+
+<!-- One puzzle solved. -->
+<section id="win" class="sheet" role="dialog" aria-modal="true" aria-labelledby="wintitle" hidden>
+  <div class="card">
+    <div class="wt" id="wintitle">Perfect!</div>
+    <div class="stars big" id="winstars" aria-hidden="true"></div>
+    <div class="wm" id="winmoves"></div>
+    <div class="wn" id="winnote"></div>
+    <button class="primary" id="winnext" type="button">Next puzzle</button>
+    <button class="secondary" id="winretry" type="button">Try again for par</button>
+    <button class="link" id="winresults" type="button">Today's results</button>
+  </div>
+</section>
+
+<!-- Today's results: share, streak, the app. -->
+<section id="done" class="sheet" role="dialog" aria-modal="true" aria-labelledby="donetitle" hidden>
+  <div class="card">
+    <button class="close" id="doneclose" type="button" aria-label="Back to the puzzles">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="dt" id="donetitle">Today's results</div>
+    <div class="dd" id="donedate"></div>
+    <div id="rows"></div>
+    <div class="streakline">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 2.5c.6 3-1.2 4.7-2.6 6.3C8 10.4 6.5 12 6.5 14.8A5.5 5.5 0 0 0 12 20.5a5.5 5.5 0 0 0 5.5-5.7c0-2.3-1.1-3.9-2-5-.2 1.4-.9 2.4-1.9 2.9.3-3.6-.6-7.4-1.6-10.2z"/></svg>
+      <div><div class="sn" id="donestreak">0-day streak</div><div class="sm" id="donestreakmsg"></div></div>
+    </div>
+    <pre id="sharetext" aria-label="Your result, ready to share"></pre>
+    <button class="primary" id="share" type="button">Share result</button>
+    <a class="cta" id="store" href="../get.html?ct=web_daily">
+      <img src="../icon.png" alt="">
+      <span><b>Play 400 more levels on iPhone</b><small>Tiltwise is free on the App Store</small></span>
+    </a>
+    <a class="link" id="openapp" href="tiltwise://daily" hidden>Have Tiltwise? Open today's puzzles in the app</a>
+    <div class="next" id="countdown"></div>
+    <button class="secondary" id="reload" type="button" hidden>Play today's new puzzles</button>
+    <p class="privacy">No accounts, cookies, ads or tracking. Your streak is saved only in this browser.
+      <a href="../privacy.html">Privacy</a></p>
+  </div>
+</section>
+
+<div id="msg" hidden><div class="card"><div class="dt" id="msgtitle"></div><p id="msgtext"></p>
+  <a class="cta" href="../get.html?ct=web_daily"><img src="../icon.png" alt=""><span><b>Get Tiltwise on iPhone</b><small>Free on the App Store</small></span></a></div></div>
+
+<noscript><div class="noscript">Tiltwise Daily needs JavaScript to run. <a href="../get.html?ct=web_daily">Get Tiltwise on the App Store</a>.</div></noscript>
+
+<script src="engine.js"></script>
+<script src="logic.js"></script>
+<script src="daily.js"></script>
+</body>
+</html>
