@@ -24,6 +24,10 @@
     .get { display: block; margin: 28px auto 12px; max-width: 360px; background: var(--ink); color: var(--bg);
            padding: 18px 22px; border-radius: 18px; font-size: 21px; font-weight: 800; text-decoration: none; }
     .small { font-size: 15px; }
+    .challenge { font-size: 20px; font-weight: 800; margin: 18px auto 0; max-width: 360px; }
+    .open { display: block; margin: 0 auto 12px; max-width: 360px; border: 2px solid var(--ink); color: var(--ink);
+            padding: 14px 22px; border-radius: 18px; font-size: 18px; font-weight: 800; text-decoration: none; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -31,7 +35,9 @@
   <img class="icon" src="icon.png" alt="Tiltwise app icon">
   <h1>Tiltwise</h1>
   <p class="muted">Tilt the board. Roll every marble home.<br>400 levels, no lives, free.</p>
+  <p id="challenge" class="challenge" hidden></p>
   <a class="get" id="get" href="https://apps.apple.com/app/apple-store/id6817270749?pt=129531525&amp;ct=site_get&amp;mt=8">Get it on the App Store</a>
+  <a class="open" id="open" href="tiltwise://challenge" hidden>I have Tiltwise: open the challenge</a>
   <p class="small"><a id="web" href="https://apps.apple.com/app/apple-store/id6817270749?pt=129531525&amp;ct=site_get&amp;mt=8">Open the App Store page</a></p>
 </main>
 <script>
@@ -47,6 +53,21 @@
               (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     document.getElementById("web").href = web;
     document.getElementById("get").href = ios ? app : web;
+    // A friend's challenge (?lv=58&t=9, from the in-game Share button): say what it is, and give players who already
+    // have Tiltwise a button that opens the level in the app (tiltwise://challenge, the same check as the app's).
+    // No automatic jump to the App Store then, or they'd land on the store page instead of the level.
+    function digits(v, max) { return /^[0-9]{1,6}$/.test(v || "") && +v >= 1 && +v <= max ? +v : 0; }
+    var lv = digits(q.get("lv"), 100000), t = digits(q.get("t"), 999);
+    if (lv && t) {
+      var src = (q.get("src") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+      var open = document.getElementById("open"), line = document.getElementById("challenge");
+      open.href = "tiltwise://challenge?lv=" + lv + "&t=" + t + (src ? "&src=" + src : "");
+      open.hidden = false;
+      line.textContent = "Can you solve level " + lv + " in " + t + (t === 1 ? " tilt?" : " tilts?");
+      line.hidden = false;
+      document.getElementById("get").textContent = "Get Tiltwise free";
+      return;
+    }
     if (ios) { setTimeout(function () { location.href = app; }, 60); }
   })();
 </script>
